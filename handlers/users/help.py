@@ -1,13 +1,10 @@
-from aiogram import types
-from aiogram.dispatcher.filters.builtin import CommandHelp
-
-from loader import dp
+from aiogram.types import Message
 
 
-@dp.message_handler(CommandHelp())
-async def bot_help(message: types.Message):
-    text = ("Buyruqlar: ",
-            "/start - Botni ishga tushirish",
-            "/help - Yordam")
-    
-    await message.answer("\n".join(text))
+async def bot_help(message: Message) -> None:
+    await message.answer(
+        "/start — botni boshlash\n"
+        "/help — yordam\n"
+        "/wiki <mavzu> — o‘zbekcha Wikipedia\n"
+        "Boshqa matnni yuborsangiz, bot uni qaytaradi."
+    )

@@ -1,69 +1,139 @@
-# Aiogram template — Wikibot
+# Aiogram Telegram Bot Template
 
-Aiogram 2 asosidagi Telegram bot shabloni. Bot o‘zbekcha Wikipedia maqolalaridan qisqacha ma’lumot qidiradi; `/start` va `/help` buyruqlari mavjud.
+A small, reusable **Aiogram 3** starter for Telegram bots, with English setup
+instructions and Uzbek example responses.
 
-## Sozlash
+- Python **3.11–3.13**
+- Aiogram **3.34.0**, routers and long polling
+- `/start`, `/help`, plain-text echo and an isolated `/wiki` example
+- Environment-based settings; optional admin startup notifications
+- Offline unit tests and a GitHub Actions Python matrix
+- MIT license
 
-1. Loyihani yuklab oling:
+> This is a breaking migration from the original Aiogram 2 Wikibot.
+> Old imports from `loader`, decorator registration and Aiogram 2 middleware
+> must be ported to Aiogram 3. Previous code remains in Git history.
 
-   ```sh
-   git clone https://github.com/Firdavs28033/aiogram_template.git
-   cd aiogram_template
-   ```
+## Quick start
 
-2. Alohida virtual muhit yarating. Repozitoriydagi tayyor `venv/` boshqa kompyuter uchun yaratilgan bo‘lishi mumkin; undan foydalanmang.
+Create a repository from this template using **Use this template** (when enabled),
+or fork/clone it:
 
-   ```sh
-   python -m venv .venv
-   ```
+```sh
+git clone https://github.com/Firdavs28033/aiogram_template.git
+cd aiogram_template
+python -m venv .venv
+```
 
-   Windows PowerShell:
+Use a Python version listed above when creating the environment.
 
-   ```powershell
-   .\.venv\Scripts\Activate.ps1
-   ```
+**Windows PowerShell**
 
-   Linux / macOS:
+```powershell
+.\.venv\Scripts\Activate.ps1
+Copy-Item .env.example .env
+```
 
-   ```sh
-   source .venv/bin/activate
-   ```
+**Linux / macOS**
 
-3. Bog‘liqliklarni o‘rnating:
+```sh
+source .venv/bin/activate
+cp .env.example .env
+```
 
-   ```sh
-   python -m pip install -r requirements.txt
-   ```
+Install dependencies:
 
-   Bu eski Aiogram 2 loyihasi. Paket versiyalari o‘zaro yoki yangi Python versiyalari bilan mos kelmasligi mumkin. O‘rnatish xatosi chiqsa, pip ko‘rsatgan konfliktni tekshiring; Aiogram 3 ni shunchaki almashtirib o‘rnatish yetarli emas, kodni ham moslashtirish kerak.
+```sh
+python -m pip install -r requirements.txt
+```
 
-4. `.env.example` faylidan mahalliy `.env` yarating va o‘zingizning qiymatlaringizni kiriting. Mavjud `.env` bo‘lsa, uni avval tekshiring.
+Create a bot with [BotFather](https://t.me/BotFather), then edit your local `.env`:
 
-   | O‘zgaruvchi | Qiymat |
-   | --- | --- |
-   | `BOT_TOKEN` | Telegram BotFather bergan bot tokeni |
-   | `ADMINS` | Vergul bilan ajratilgan Telegram foydalanuvchi ID’lari |
-   | `ip` | Xost IP manzili; lokal misol: `127.0.0.1` |
+```dotenv
+BOT_TOKEN=your_own_bot_token
+ADMINS=
+```
 
-   `ip` nomi kichik harflarda yoziladi: `data/config.py` aynan shu kalitni o‘qiydi.
+`BOT_TOKEN` is required. `ADMINS` is optional; use comma-separated integer
+Telegram user IDs. Each admin must start the bot before it can notify them.
+Existing environment variables take priority over `.env`. The old `ip` key
+is no longer used.
 
-5. Loyiha ildizidan botni ishga tushiring:
+```sh
+python app.py
+```
 
-   ```sh
-   python app.py
-   ```
+Open your bot in Telegram and try `/start`, `/help`, a text message and
+`/wiki Toshkent`. Stop it with Ctrl+C. Only one polling instance should run
+for a given token. Startup removes an existing webhook without dropping pending
+updates.
 
-   Bot ishlashi uchun internet va haqiqiy token kerak. Telegram’da botga `/start`, `/help`, keyin esa qidiriladigan mavzuni yuboring. To‘xtatish: `Ctrl+C`.
+## Extend the bot
 
-## Tuzilma
+Add an async handler and register it inside `build_users_router()` in
+`handlers/users/__init__.py` before
+the final echo handler:
 
-- `app.py` — polling va ishga tushish amallari.
-- `loader.py` — bot, dispatcher va xotiradagi FSM storage.
-- `data/config.py` — muhit o‘zgaruvchilarini o‘qish.
-- `handlers/users/` — buyruqlar va Wikipedia qidiruvi.
-- `middlewares/`, `filters/` — middleware va filtrlar.
-- `keyboards/`, `states/`, `utils/` — yordamchi modullar.
+```python
+from aiogram.filters import Command
 
-## Tokenlarni saqlash
+async def ping(message):
+    await message.answer("pong")
 
-Haqiqiy tokenni README, issue yoki pull request ichiga yozmang. Bu repozitoriyda `.env` allaqachon kuzatuvga olingan: uni tahrirlab commit qilish qiymatlarni GitHub’ga yuboradi. Tokenni faqat mahalliy saqlang. Agar haqiqiy token ilgari ommaga chiqqan bo‘lsa, uni BotFather orqali yangilang; faylni o‘chirish eski commitlardan tokenni olib tashlamaydi.
+router.message.register(ping, Command("ping"))
+```
+
+The existing `router.message.register(bot_echo, F.text)` line must remain last.
+For larger bots, create separate Router modules and include them in
+`handlers.build_router()`.
+
+No global HTML parsing is enabled, so names and echo messages remain literal
+text. Explicitly choose a parse mode and escape untrusted text when adding
+formatted messages.
+
+## Layout
+
+```text
+app.py                   # explicit startup and resource cleanup
+data/config.py           # settings without import-time token requirements
+handlers/users/          # start, help, wiki, text fallback
+tests/test_bot.py        # no real Telegram/Wikipedia calls
+.github/workflows/       # Python 3.11, 3.12, 3.13 checks
+```
+
+The Wikipedia example only runs for `/wiki`, handles missing/ambiguous results,
+and moves synchronous requests to a worker thread. Its timeout does not forcibly
+cancel that thread; add bounded concurrency/rate limits before exposing it to
+heavy public traffic. Remove the wiki handler registration and its dependencies
+if you do not need it.
+
+## Verify
+
+```sh
+python -m pip check
+python -m unittest discover -s tests -v
+```
+
+Tests cover configuration, plain-text echo, wiki arguments/results and routing
+order. A real Telegram smoke test requires your own token and is separate from
+these offline tests.
+
+## Deployment notes
+
+Use a persistent process runner or container with outbound HTTPS and inject
+`BOT_TOKEN` through the platform's secret settings. MemoryStorage loses FSM
+state on restart and is not shared between processes; choose a persistent
+Aiogram storage when your bot needs durable conversation state. This starter
+does not include a database, webhook deployment or production rate limiter.
+
+## Token safety
+
+Never commit `.env`. It and virtual environments are ignored in this version.
+The original repository tracked `.env`: removing it here does **not** erase
+old commits. Regenerate any real token that appeared in old versions using
+BotFather. Never paste tokens in issues, screenshots or test logs.
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+Released under the [MIT license](LICENSE), copyright Firdavs Abdurasulov.
