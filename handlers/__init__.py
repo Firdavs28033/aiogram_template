@@ -1,8 +1,8 @@
 from aiogram import Router
-from .users import router as users_router
+from .users import build_users_router
 
 
 def build_router() -> Router:
     router = Router(name="main")
-    router.include_router(users_router)
+    router.include_router(build_users_router())
     return router

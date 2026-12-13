@@ -70,7 +70,8 @@ updates.
 
 ## Extend the bot
 
-Add an async handler and register it in `handlers/users/__init__.py` before
+Add an async handler and register it inside `build_users_router()` in
+`handlers/users/__init__.py` before
 the final echo handler:
 
 ```python

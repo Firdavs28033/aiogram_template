@@ -59,6 +59,10 @@ class HandlerTests(unittest.IsolatedAsyncioTestCase):
             chat={"id": 1, "type": "private"}, text="/help",
         )
         with patch.object(Message, "answer", new_callable=AsyncMock) as answer:
-            await dp.propagate_event("message", message)
+            await dp.propagate_event("message", message, bot=SimpleNamespace())
         self.assertIn("/wiki <mavzu>", answer.await_args.args[0])
         await dp.storage.close()
+
+    async def test_routers_can_be_built_independently(self):
+        first, second = build_router(), build_router()
+        self.assertIsNot(first.sub_routers[0], second.sub_routers[0])
