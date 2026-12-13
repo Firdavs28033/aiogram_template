@@ -12,3 +12,10 @@ htmlcov/
 .idea/
 .vscode/
 .DS_Store
+
+node_modules/
+dist/
+**/test-results/
+**/playwright-report/
+*.egg-info/
+.ruff_cache/
