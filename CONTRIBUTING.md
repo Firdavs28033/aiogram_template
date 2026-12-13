@@ -1,14 +1,12 @@
 # Contributing
 
-Bug reports, documentation improvements and focused pull requests are welcome.
+Use a fork or template copy and a focused branch. Explain behavior changes and
+validation in each PR. See docs/development.md for Python, frontend and database
+setup. Run ruff, backend tests, frontend build and Playwright before submitting.
 
-1. Create your own repository from the template or fork this project.
-2. Use Python 3.11–3.13 and a fresh virtual environment.
-3. Install dependencies: `python -m pip install -r requirements.txt`.
-4. Create a branch and make one coherent change.
-5. Run `python -m unittest discover -s tests -v` and `python -m pip check`.
-6. Open a pull request explaining the behavior change and validation.
+Keep tests network-independent from Telegram. PostgreSQL integration fixtures
+must use a disposable database ending in _test. Add authorization tests whenever
+you add a data endpoint. Add a migration for schema changes.
 
-Never include real bot tokens or private chat contents in issues, logs or tests.
-Keep examples token-free and mock Telegram/Wikipedia network calls in tests.
-Respect other contributors; discuss technical disagreements constructively.
+Never include tokens, raw initData, private chats or .env files in issues,
+screenshots or tests. Be respectful and constructive in discussions.

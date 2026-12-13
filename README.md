@@ -1,139 +1,104 @@
-# Aiogram Telegram Bot Template
+# Telegram Bot + Mini App Starter
 
-A small, reusable **Aiogram 3** starter for Telegram bots, with English setup
-instructions and Uzbek example responses.
+[![Tests](https://github.com/Firdavs28033/aiogram_template/actions/workflows/tests.yml/badge.svg)](https://github.com/Firdavs28033/aiogram_template/actions/workflows/tests.yml)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-- Python **3.11–3.13**
-- Aiogram **3.34.0**, routers and long polling
-- `/start`, `/help`, plain-text echo and an isolated `/wiki` example
-- Environment-based settings; optional admin startup notifications
-- Offline unit tests and a GitHub Actions Python matrix
-- MIT license
+A working **Aiogram 3 + React + FastAPI + PostgreSQL** starter. A Telegram user
+opens a private task workspace from the bot, signs requests with Telegram
+`initData`, and creates, completes and deletes tasks stored in PostgreSQL.
 
-> This is a breaking migration from the original Aiogram 2 Wikibot.
-> Old imports from `loader`, decorator registration and Aiogram 2 middleware
-> must be ported to Aiogram 3. Previous code remains in Git history.
+[**Create your own repository →**](https://github.com/Firdavs28033/aiogram_template/generate)
 
-## Quick start
+## Included
 
-Create a repository from this template using **Use this template** (when enabled),
-or fork/clone it:
+- Aiogram 3.34 bot: /start, /help, private-chat Mini App button and menu button.
+- React 19 + TypeScript + Vite: mobile layout, Telegram light/dark theme and safe
+  areas, profile, progress, task filters, pagination and error/loading states.
+- FastAPI: signed Telegram authentication with expiry, user upsert and owner-scoped CRUD.
+- PostgreSQL 17 + SQLAlchemy 2 + reversible Alembic migration.
+- Docker Compose: database health check → migration → API → bot/frontend.
+- CI: Python 3.11–3.13, PostgreSQL integration, frontend type/build checks,
+  Chromium end-to-end tests and container smoke test.
+- MIT license and contribution/security documentation.
 
-```sh
-git clone https://github.com/Firdavs28033/aiogram_template.git
-cd aiogram_template
-python -m venv .venv
-```
+## Quick start — Docker
 
-Use a Python version listed above when creating the environment.
+Requires Docker Engine/Desktop with Compose v2. Use a **new development bot**
+from [BotFather](https://t.me/BotFather).
 
-**Windows PowerShell**
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-Copy-Item .env.example .env
-```
-
-**Linux / macOS**
-
-```sh
-source .venv/bin/activate
-cp .env.example .env
-```
-
-Install dependencies:
+1. Create a repository with the template button above and clone **your** repository.
+2. Copy `.env.example` to `.env`.
+3. Set:
+   - `BOT_TOKEN`: your new BotFather token.
+   - `POSTGRES_PASSWORD`: a random URL-safe password (letters/numbers/-/_).
+   - `MINIAPP_URL`: public **HTTPS** origin for the frontend **and** `/api`.
+     For local testing, expose `http://localhost:8080` through an HTTPS tunnel.
+4. Run from the repository root:
 
 ```sh
-python -m pip install -r requirements.txt
+docker compose up --build -d
+docker compose logs -f api bot
 ```
 
-Create a bot with [BotFather](https://t.me/BotFather), then edit your local `.env`:
+Open a private chat with the bot, send `/start`, then select **Open workspace**.
+The menu button also opens it. Create a task, mark it complete, close and reopen
+the Mini App: your data should remain. A normal browser shows a read-only preview;
+there is no development authentication bypass.
 
-```dotenv
-BOT_TOKEN=your_own_bot_token
-ADMINS=
-```
-
-`BOT_TOKEN` is required. `ADMINS` is optional; use comma-separated integer
-Telegram user IDs. Each admin must start the bot before it can notify them.
-Existing environment variables take priority over `.env`. The old `ip` key
-is no longer used.
+If your tunnel URL changes, update `MINIAPP_URL` and recreate the bot:
 
 ```sh
-python app.py
+docker compose up -d --force-recreate bot
 ```
 
-Open your bot in Telegram and try `/start`, `/help`, a text message and
-`/wiki Toshkent`. Stop it with Ctrl+C. Only one polling instance should run
-for a given token. Startup removes an existing webhook without dropping pending
-updates.
+Only the web service is published, on **127.0.0.1:8080**. API/database stay on
+the Compose network. PostgreSQL data is stored in a named volume.
+`docker compose down` preserves it; `down -v` destroys it.
 
-## Extend the bot
-
-Add an async handler and register it inside `build_users_router()` in
-`handlers/users/__init__.py` before
-the final echo handler:
-
-```python
-from aiogram.filters import Command
-
-async def ping(message):
-    await message.answer("pong")
-
-router.message.register(ping, Command("ping"))
-```
-
-The existing `router.message.register(bot_echo, F.text)` line must remain last.
-For larger bots, create separate Router modules and include them in
-`handlers.build_router()`.
-
-No global HTML parsing is enabled, so names and echo messages remain literal
-text. Explicitly choose a parse mode and escape untrusted text when adding
-formatted messages.
-
-## Layout
+## Structure
 
 ```text
-app.py                   # explicit startup and resource cleanup
-data/config.py           # settings without import-time token requirements
-handlers/users/          # start, help, wiki, text fallback
-tests/test_bot.py        # no real Telegram/Wikipedia calls
-.github/workflows/       # Python 3.11, 3.12, 3.13 checks
+apps/
+  bot/main.py           # bot entry point, menu and launch button
+  api/auth.py           # Telegram HMAC validation and expiry
+  api/main.py           # profile + task API
+  miniapp/              # React UI, nginx proxy, browser tests
+packages/shared/
+  config.py             # environment settings, secret values
+  db.py                 # connection pool and request sessions
+  models.py             # users and tasks
+migrations/             # Alembic schema revisions
+tests/                  # auth, configuration, bot and PostgreSQL tests
+docs/                   # setup, auth flow, deployment
+compose.yaml
 ```
 
-The Wikipedia example only runs for `/wiki`, handles missing/ambiguous results,
-and moves synchronous requests to a worker thread. Its timeout does not forcibly
-cancel that thread; add bounded concurrency/rate limits before exposing it to
-heavy public traffic. Remove the wiki handler registration and its dependencies
-if you do not need it.
+This version replaces the earlier bot-only layout. `python app.py` remains a
+bot entry point, but the old Wikipedia example, global loader and ADMINS setting
+are removed. Previous versions remain in Git history.
 
-## Verify
+## Develop, verify, extend
 
-```sh
-python -m pip check
-python -m unittest discover -s tests -v
-```
+See [local development](docs/development.md), [Mini App authentication](docs/miniapp.md)
+and [deployment](docs/deployment.md).
 
-Tests cover configuration, plain-text echo, wiki arguments/results and routing
-order. A real Telegram smoke test requires your own token and is separate from
-these offline tests.
+Add Python dependencies to `pyproject.toml`; add frontend dependencies to
+`apps/miniapp/package.json`. Add a new Alembic revision for schema changes,
+not a runtime `create_all()`. Keep authorization close to every data query.
 
-## Deployment notes
+## Security and limitations
 
-Use a persistent process runner or container with outbound HTTPS and inject
-`BOT_TOKEN` through the platform's secret settings. MemoryStorage loses FSM
-state on restart and is not shared between processes; choose a persistent
-Aiogram storage when your bot needs durable conversation state. This starter
-does not include a database, webhook deployment or production rate limiter.
+The bot token never goes to the frontend. The API verifies the **raw initData**
+on every request, rejects invalid/expired/future signatures, and derives the
+owner from the verified user, never a submitted user ID. Reopen the Mini App
+when its one-hour authentication window expires.
 
-## Token safety
+This is a starter, not a managed hosting service. Before production, configure
+HTTPS, backups, edge rate limiting, observability and dependency updates.
+Built-in task listing is paginated; the UI progress counts loaded tasks.
+There are no payments, admin dashboard, webhook mode or persistent bot FSM yet.
 
-Never commit `.env`. It and virtual environments are ignored in this version.
-The original repository tracked `.env`: removing it here does **not** erase
-old commits. Regenerate any real token that appeared in old versions using
-BotFather. Never paste tokens in issues, screenshots or test logs.
+**Older commits tracked .env. Regenerate any token exposed there in BotFather.**
+Do not put secrets in Git, browser VITE_* variables or logs.
 
-## Contributing and license
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
-Released under the [MIT license](LICENSE), copyright Firdavs Abdurasulov.
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

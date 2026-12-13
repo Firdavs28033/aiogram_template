@@ -1,16 +1,17 @@
 # Security
 
-Do not report credentials or private data in public issues. For non-secret bugs,
-open an issue with a minimal, sanitized reproduction. A private reporting channel
-has not yet been configured; do not publish a sensitive vulnerability before
-agreeing on a private channel with the maintainer.
+Do not publish secrets or sensitive vulnerabilities in public issues.
+A private reporting channel is not configured yet; agree on one with the owner
+before sharing sensitive details.
 
-If a Telegram token is exposed, revoke/regenerate it with BotFather immediately.
-Removing .env from the latest tree does not remove it from Git history.
-Existing tokens from older commits must be treated as potentially exposed.
+Older commits included .env. Removing the file does not erase history.
+Regenerate any exposed real token in BotFather.
 
-This starter uses in-memory FSM storage and long polling. Before production,
-review persistent/shared storage, rate limiting, dependency updates and deployment
-access. The Wikipedia example runs synchronous calls in a thread; its async timeout
-does not stop the underlying worker thread. It is a teaching example, not an
-unbounded public-search service.
+The API validates Telegram initData signatures and expiry and scopes database
+queries to the verified user. initData is a bearer credential within its expiry
+window; do not log it. There is no authentication bypass for browser previews.
+CI signs fixtures with a public, nonfunctional test token, never a live token.
+
+Production deployments need HTTPS, rate limits, data retention, tested backups,
+dependency updates and a private reporting channel. Do not expose database/API
+ports publicly. See docs/deployment.md for the operational boundary.
