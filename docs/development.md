@@ -28,7 +28,7 @@ The root app.py is a compatibility entry point for the bot only.
 
 ```sh
 cd apps/miniapp
-npm install
+npm ci
 npm run dev
 npm run build
 ```

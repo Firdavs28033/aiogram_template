@@ -63,10 +63,7 @@ jobs:
           node-version: "22"
       - run: pip install -e ".[dev]"
       - run: alembic upgrade head
-      - run: npm install --no-audit --no-fund
-        working-directory: apps/miniapp
-      - name: Export resolved lockfile
-        run: node -e "console.log('LOCKFILE:'+JSON.stringify(JSON.parse(require('fs').readFileSync('package-lock.json','utf8'))))"
+      - run: npm ci --no-audit --no-fund
         working-directory: apps/miniapp
       - run: npm run build
         working-directory: apps/miniapp
