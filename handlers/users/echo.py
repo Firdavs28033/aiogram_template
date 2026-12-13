@@ -1,9 +1,7 @@
-from aiogram import types
-
-from loader import dp
+from aiogram.types import Message
 
 
-# Echo bot
-@dp.message_handler(state=None)
-async def bot_echo(message: types.Message):
-    await message.answer(message.text)
+async def bot_echo(message: Message) -> None:
+    if message.text is not None:
+        # No global HTML parse mode: user input is sent as plain text.
+        await message.answer(message.text)
